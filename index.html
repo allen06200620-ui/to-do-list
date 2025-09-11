@@ -3,30 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>待辦清單｜Light UI</title>
-  <meta name="description" content="淡色系、直覺操作的待辦清單：日期、完成狀態、備註、搜尋、排序、localStorage。" />
+  <title>待辦清單｜表格式＋進度％（支援背景圖）</title>
+  <meta name="description" content="淡色系表格式待辦清單：日期、完成狀態、備註、搜尋、排序、進度%、localStorage；支援 GitHub 圖片背景與自選背景。">
   <style>
-    /* =====================================================
-       🎨 主題：淡色系 + 高對比可讀性 + 大按鈕易點擊
-       - 以 CSS 變數集中管理配色與間距
-       ===================================================== */
     :root{
-      --bg:#f6f7fb;            /* 整體背景（淡色） */
-      --panel:#ffffff;         /* 面板/卡片背景 */
-      --border:#e5e7eb;        /* 邊框淺灰 */
-      --text:#111827;          /* 主要文字深色 */
-      --muted:#6b7280;         /* 次要文字 */
-      --primary:#3b82f6;       /* 主色（互動） */
-      --primary-600:#2563eb;   /* 主色 hover */
-      --accent:#10b981;        /* 成功 / 未來日期 */
-      --warn:#f59e0b;          /* 今日 */
-      --danger:#ef4444;        /* 逾期 / 刪除 */
+      --bg:#f6f7fb;
+      --panel:#ffffff;
+      --border:#e5e7eb;
+      --text:#111827;
+      --muted:#6b7280;
+      --primary:#3b82f6;
+      --accent:#10b981;
+      --warn:#f59e0b;
+      --danger:#ef4444;
       --ring:0 0 0 3px rgba(59,130,246,.25);
       --radius:16px;
       --shadow:0 10px 25px rgba(17,24,39,.08);
-      --space:14px;
-    }
 
+      /* 背景圖（預設使用與本檔同層的檔名） */
+      --bg-photo: url('./IMG20250304220059.jpg');
+      --bg-photo-opacity: .22;
+    }
     *{box-sizing:border-box}
     html,body{height:100%}
     body{
@@ -39,412 +36,429 @@
       color:var(--text);
       line-height:1.5;
       padding: 20px 16px 80px;
+      position: relative;
     }
-
-    .container{ width:min(1100px, 100%); margin:0 auto; }
-
-    /* ===== 頂部工具列：固定於頂，易於操作 ===== */
-    .topbar{
-      position:sticky; top:0; z-index:5;
-      backdrop-filter: blur(8px);
-      background: rgba(246,247,251,.8);
-      border-bottom:1px solid var(--border);
-      padding: 10px 0 12px;
-      margin: -10px 0 16px; /* 拉近視覺 */
+    /* 半透明背景層（圖片） */
+    body::before{
+      content:"";
+      position: fixed; inset:0;
+      background-image: var(--bg-photo);
+      background-size: cover; background-position: center;
+      opacity: var(--bg-photo-opacity);
+      filter: saturate(.95) contrast(1.05) blur(1px);
+      z-index: 0; pointer-events: none;
     }
+    .container{ width:min(1200px, 100%); margin:0 auto; position: relative; z-index:1; }
+    .panel{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding: 14px; }
 
-    header{
-      display:flex; align-items:center; justify-content:space-between; gap:12px;
-      margin-bottom: 10px;
-    }
-    h1{ margin:0; font-size: clamp(20px, 3.5vw, 28px); letter-spacing:.3px; display:flex; align-items:center; gap:10px }
+    /* 頂部工具列 */
+    .topbar{ position:sticky; top:0; z-index:2; backdrop-filter: blur(8px); background: rgba(246,247,251,.85); border-bottom:1px solid var(--border); padding: 8px 0 10px; margin:-10px 0 16px; }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    h1{ margin:0; font-size: clamp(20px, 3.2vw, 28px); letter-spacing:.3px; display:flex; gap:8px; align-items:center }
     .badge{ font-size:12px; color:var(--muted); border:1px solid var(--border); padding:4px 8px; border-radius:999px; background:#fff; }
+    .controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+    .controls .range{ width:140px }
 
-    .toolbar{ display:grid; gap:10px; grid-template-columns: 1.2fr 1fr 1fr auto; }
-
-    .panel{
-      background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);
-      padding: clamp(12px,2vw,18px);
+    /* 快速新增列（表單） */
+    .grid{ display:grid; gap:10px; grid-template-columns: 1.4fr 170px 160px 1.6fr auto; }
+    input[type="text"], input[type="date"], input[type="number"], textarea, select{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); outline:none; background:#fff; color:var(--text);
+      transition: box-shadow .2s, border-color .2s;
     }
-
-    label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px }
-    input[type="text"], input[type="date"], textarea, select{
-      width:100%; padding:12px 12px; border-radius:12px; border:1px solid var(--border); outline:none; background:#fff; color:var(--text);
-      transition: box-shadow .2s, border-color .2s, transform .06s ease;
-    }
-    textarea{ resize: vertical; min-height: 64px; }
     input:focus, textarea:focus, select:focus{ border-color:var(--primary); box-shadow: var(--ring) }
-
-    .btn{ border:0; cursor:pointer; border-radius:12px; padding:12px 14px; font-weight:700; letter-spacing:.2px; display:inline-flex; align-items:center; gap:8px; justify-content:center; transition:transform .06s ease, filter .15s ease; }
-    .btn:active{ transform: translateY(1px) }
+    textarea{ resize:vertical; min-height:48px }
+    .btn{ border:0; cursor:pointer; border-radius:10px; padding:10px 12px; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
     .btn-primary{ background:var(--primary); color:#fff }
-    .btn-primary:hover{ filter:brightness(.95) }
     .btn-ghost{ background:#fff; color:var(--primary); border:1px solid var(--border) }
     .btn-danger{ background:var(--danger); color:#fff }
 
-    .grid{ display:grid; gap:12px; grid-template-columns: 1.2fr 170px 1fr auto }
-    .grid .full{ grid-column:1/-1 }
-
-    /* ===== 快速新增列（更直覺） ===== */
-    .quick-add{ display:grid; gap:10px; grid-template-columns: 1fr 170px 1.2fr auto }
-
-    /* ===== 篩選 Pills（更可點） ===== */
-    .pills{ display:flex; gap:8px; flex-wrap:wrap }
-    .pill{ border:1px solid var(--border); background:#fff; color:var(--muted); padding:6px 10px; border-radius:999px; font-size:13px; cursor:pointer; user-select:none; }
-    .pill.active{ color:#0f172a; background:#edf2ff; border-color:#c7d2fe }
-
-    .stats{ display:flex; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:13px; }
-
-    /* ===== 清單卡片 ===== */
-    .list{ margin-top: 12px; display:grid; gap:10px }
-    .empty{ color:var(--muted); font-size:14px; padding:18px; border:1px dashed var(--border); border-radius:12px; text-align:center; background:#fff }
-
-    .item{
-      display:grid; grid-template-columns: auto 1fr auto; gap:12px; align-items:flex-start;
-      background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px; box-shadow: var(--shadow);
+    /* 表格樣式 */
+    .table-wrap{ overflow:auto; }
+    table{ width:100%; border-collapse:separate; border-spacing:0; }
+    thead th{
+      position: sticky; top:0; z-index:1;
+      background:#f9fafb; color:#374151; font-size:13px; text-align:left;
+      border-bottom:1px solid var(--border); padding:10px 10px;
     }
-    .left{ display:flex; gap:10px; align-items:flex-start }
-    .check{ width:20px; height:20px; margin-top:2px; accent-color: var(--accent) }
-    .title{ font-size:16px; line-height:1.35; margin-bottom:6px; word-break: break-word }
-    .title.completed{ text-decoration: line-through; color:#9ca3af }
-    .meta{ display:flex; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted) }
-    .tag{ padding:4px 8px; border-radius:999px; border:1px solid var(--border); background:#fff }
-    .date.overdue{ color: var(--danger); border-color: #fecaca; background:#fff5f5 }
-    .date.today{ color: var(--warn); border-color: #fde68a; background:#fffbeb }
-    .date.future{ color: var(--accent); border-color: #bbf7d0; background:#f0fdf4 }
-    .notes{ font-size:13px; color:#374151; margin-top:6px; white-space: pre-wrap; word-break: break-word }
+    tbody td{ border-bottom:1px solid var(--border); padding: 8px 10px; vertical-align: top; background:#fff }
+    tbody tr:hover td{ background:#fdfdfd }
+    .check{ width:18px; height:18px; accent-color: var(--accent) }
 
-    .actions{ display:flex; align-items:center; gap:8px; }
+    /* 進度條 */
+    .progress-cell{ min-width:160px }
+    .bar{
+      height:8px; border-radius:999px; background:#e5e7eb; overflow:hidden; position:relative;
+    }
+    .bar > span{
+      position:absolute; left:0; top:0; bottom:0; width:0%;
+      background: linear-gradient(90deg, #93c5fd, #60a5fa, #34d399);
+      transition: width .25s;
+    }
+    .pnum{ font-variant-numeric: tabular-nums; font-size:12px; color:#374151 }
 
+    .actions{ display:flex; gap:6px; flex-wrap:wrap }
     .muted{ color:var(--muted) }
 
-    /* ===== 輕量提示條（操作回饋） ===== */
-    .toast{ position:fixed; right:16px; bottom:16px; background:#111827; color:#fff; padding:10px 14px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.15); opacity:0; transform: translateY(10px); transition:.25s }
+    /* 小提示 */
+    .toast{ position:fixed; right:16px; bottom:16px; background:#111827; color:#fff; padding:10px 14px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.15); opacity:0; transform: translateY(10px); transition:.25s; z-index:3; }
     .toast.show{ opacity:1; transform: translateY(0) }
 
-    /* ===== RWD ===== */
-    @media (max-width: 900px){
-      .toolbar{ grid-template-columns: 1fr 1fr }
-      .grid{ grid-template-columns: 1fr 1fr }
-      .quick-add{ grid-template-columns: 1fr 1fr 1fr auto }
-      .item{ grid-template-columns: auto 1fr; }
-      .actions{ grid-column: 1/-1 }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: 1fr 1fr 1fr 1fr auto }
+      thead .hide-sm, tbody .hide-sm{ display:none }
+    }
+    @media (max-width: 680px){
+      .grid{ grid-template-columns: 1fr 1fr 1fr auto }
+      .controls .range{ width:110px }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- ===== 置頂工具列：搜尋 / 篩選 / 排序 ===== -->
+    <!-- 置頂工具列 -->
     <div class="topbar">
       <header class="container">
-        <h1>待辦清單 <span class="badge">淡色系｜直覺操作 ✨</span></h1>
-        <div class="stats" id="stats"><!-- 動態：總數/未完成/已完成 --></div>
+        <h1>待辦清單 <span class="badge">表格式＋進度％｜支援背景 🐶</span></h1>
+        <div class="controls">
+          <button id="pickBgBtn" class="btn btn-ghost">🖼️ 選擇背景</button>
+          <input id="bgFile" type="file" accept="image/*" hidden>
+          <label class="muted" for="opacity">透明度</label>
+          <input id="opacity" class="range" type="range" min="0" max="1" step="0.01" value="0.22">
+          <div id="stats" class="muted"></div>
+        </div>
       </header>
-      <div class="panel container" style="padding:12px">
-        <div class="toolbar">
-          <div>
-            <label for="search">🔎 搜尋</label>
-            <input id="search" type="text" placeholder="輸入標題或備註關鍵字…（Enter 立即搜尋）" />
-          </div>
-          <div>
-            <label for="sort">🧭 排序</label>
-            <select id="sort">
-              <option value="created-desc">建立時間（新→舊）</option>
-              <option value="created-asc">建立時間（舊→新）</option>
-              <option value="date-asc">日期（近→遠）</option>
-              <option value="date-desc">日期（遠→近）</option>
-              <option value="title-asc">標題（A→Z）</option>
-              <option value="title-desc">標題（Z→A）</option>
-            </select>
-          </div>
-          <div>
-            <label>📌 篩選</label>
-            <div class="pills" id="filters">
-              <div class="pill active" data-value="all">全部 <span id="count-all" class="muted"></span></div>
-              <div class="pill" data-value="active">未完成 <span id="count-active" class="muted"></span></div>
-              <div class="pill" data-value="completed">已完成 <span id="count-completed" class="muted"></span></div>
-            </div>
-          </div>
-          <div style="display:flex; align-items:flex-end; justify-content:flex-end">
-            <button id="clearCompleted" class="btn btn-ghost">🧹 清除已完成</button>
-          </div>
+
+      <div class="panel container" style="padding:10px">
+        <div class="grid">
+          <input id="title" type="text" placeholder="事項標題（Enter 新增）">
+          <input id="date" type="date">
+          <input id="progress" type="number" min="0" max="100" step="1" value="0" placeholder="0-100">
+          <input id="notes" type="text" placeholder="備註/連結/重點…（Ctrl/Cmd+Enter 新增）">
+          <button id="add" class="btn btn-primary">➕ 新增</button>
+        </div>
+
+        <!-- 搜尋/篩選/排序 -->
+        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap">
+          <input id="search" type="text" placeholder="🔎 搜尋標題或備註（Enter 套用）" style="flex:1; min-width:220px">
+          <select id="filter">
+            <option value="all">📌 全部</option>
+            <option value="active">📝 未完成</option>
+            <option value="completed">✅ 已完成</option>
+          </select>
+          <select id="sort">
+            <option value="created-desc">🧭 建立（新→舊）</option>
+            <option value="created-asc">🧭 建立（舊→新）</option>
+            <option value="date-asc">📅 日期（近→遠）</option>
+            <option value="date-desc">📅 日期（遠→近）</option>
+            <option value="title-asc">🔤 標題（A→Z）</option>
+            <option value="title-desc">🔤 標題（Z→A）</option>
+            <option value="progress-asc">📈 進度（低→高）</option>
+            <option value="progress-desc">📈 進度（高→低）</option>
+          </select>
+          <button id="clearCompleted" class="btn btn-ghost">🧹 清除已完成</button>
+          <button id="resetAll" class="btn btn-danger">♻️ 全部重置</button>
         </div>
       </div>
     </div>
 
-    <!-- ===== 快速新增區（更直覺的一行輸入） ===== -->
-    <section class="panel" aria-label="快速新增待辦">
-      <div class="quick-add">
-        <div>
-          <label for="taskTitle">事項標題</label>
-          <input id="taskTitle" type="text" placeholder="例如：聯絡供應商、提交月報、安排場地…（Enter 直接新增）" />
-        </div>
-        <div>
-          <label for="taskDate">日期</label>
-          <input id="taskDate" type="date" />
-        </div>
-        <div>
-          <label for="taskNotes">備註</label>
-          <input id="taskNotes" type="text" placeholder="可填關鍵資訊、連結、重點…（Ctrl/Cmd+Enter 新增）" />
-        </div>
-        <div style="display:flex; align-items:flex-end">
-          <button id="addBtn" class="btn btn-primary" title="新增待辦">➕ 新增</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 清單區 ===== -->
-    <section class="panel" style="margin-top:12px" aria-label="待辦列表">
-      <div id="list" class="list">
-        <div class="empty">目前沒有待辦，先從上方輸入標題後按「新增」吧！🌱</div>
+    <!-- 表格 -->
+    <section class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:44px">✔</th>
+              <th>事項</th>
+              <th>日期</th>
+              <th class="progress-cell">進度％</th>
+              <th class="hide-sm">備註</th>
+              <th class="hide-sm">建立時間</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="7" class="muted" style="text-align:center; padding:18px">尚無資料，請先新增一筆 🌱</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </div>
 
-  <!-- 輕量提示條 -->
-  <div class="toast" id="toast">已新增 ✅</div>
+  <div id="toast" class="toast">已新增 ✅</div>
 
   <script>
-    /* ==========================================================
-       🧠 資料模型與工具函式
-       - localStorage 持久化
-       - 結構：{ id, title, date, notes, completed, createdAt }
-       ========================================================== */
-    const STORAGE_KEY = 'todos-v2-light';
-    const $ = (sel, root=document) => root.querySelector(sel);
-    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    /* ==================== 背景處理（支援 GitHub、URL 參數與本地選圖） ==================== */
+    const OPACITY_KEY = 'bgOpacity';
+    const BG_DATA_KEY = 'bgDataUrl';   // 使用者選圖後的 dataURL
+    const BG_PATH_KEY = 'bgPath';      // 若用 URL 參數或手動指定路徑
 
-    function loadTodos(){
-      try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') }catch{ return [] }
+    const opacityEl = document.getElementById('opacity');
+    const bgFileEl = document.getElementById('bgFile');
+    const pickBgBtn = document.getElementById('pickBgBtn');
+
+    function setOpacity(v){
+      document.documentElement.style.setProperty('--bg-photo-opacity', v);
+      localStorage.setItem(OPACITY_KEY, String(v));
     }
-    function saveTodos(list){ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)) }
-    function uid(){ return 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2,8) }
+    function setBgDataUrl(dataUrl){
+      document.documentElement.style.setProperty('--bg-photo', `url(${dataUrl})`);
+      localStorage.setItem(BG_DATA_KEY, dataUrl);
+      // 清除 path，以 dataURL 為主
+      localStorage.removeItem(BG_PATH_KEY);
+    }
+    function setBgPath(path){
+      document.documentElement.style.setProperty('--bg-photo', `url(${path})`);
+      localStorage.setItem(BG_PATH_KEY, path);
+      localStorage.removeItem(BG_DATA_KEY);
+    }
+    function getQuery(k){ return new URLSearchParams(location.search).get(k) }
+
+    function initBackground(){
+      // 透明度
+      const savedOpacity = localStorage.getItem(OPACITY_KEY);
+      setOpacity(savedOpacity ?? opacityEl.value);
+      opacityEl.value = savedOpacity ?? opacityEl.value;
+
+      // 優先序：URL 參數 ?bg= → localStorage(dataURL/path) → CSS 預設檔名
+      const qbg = getQuery('bg');
+      if(qbg){ setBgPath(qbg); return; }
+
+      const savedData = localStorage.getItem(BG_DATA_KEY);
+      if(savedData){ setBgDataUrl(savedData); return; }
+
+      const savedPath = localStorage.getItem(BG_PATH_KEY);
+      if(savedPath){ setBgPath(savedPath); return; }
+
+      // 預設不動（CSS 已設為 ./IMG20250304220059.jpg）
+    }
+
+    pickBgBtn.addEventListener('click', ()=> bgFileEl.click());
+    bgFileEl.addEventListener('change', e=>{
+      const file = e.target.files?.[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{ setBgDataUrl(reader.result); toast('已套用背景 🖼️'); };
+      reader.readAsDataURL(file);
+    });
+    opacityEl.addEventListener('input', e=> setOpacity(e.target.value));
+
+    /* ==================== 待辦資料模型 ==================== */
+    const STORAGE_KEY = 'todos-table-progress-v1';
+    const $ = (s, root=document)=> root.querySelector(s);
+    const $$ = (s, root=document)=> Array.from(root.querySelectorAll(s));
+
+    function load(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]') } catch { return [] } }
+    function save(list){ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)) }
+    const uid = ()=> 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 
     function dateClass(dateStr){
       if(!dateStr) return '';
       const today = new Date(); today.setHours(0,0,0,0);
       const d = new Date(dateStr); d.setHours(0,0,0,0);
-      if (isNaN(d)) return '';
-      if (d.getTime() < today.getTime()) return 'overdue';
-      if (d.getTime() === today.getTime()) return 'today';
+      if(isNaN(d)) return '';
+      if(d.getTime() < today.getTime()) return 'overdue';
+      if(d.getTime() === today.getTime()) return 'today';
       return 'future';
     }
 
-    function showToast(msg){
-      const t = $('#toast');
-      t.textContent = msg; t.classList.add('show');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(()=> t.classList.remove('show'), 1400);
-    }
+    function esc(s=''){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#039;") }
 
-    /* ==========================================================
-       📦 狀態管理
-       ========================================================== */
     let state = {
-      todos: loadTodos(),
-      search: '',
-      filter: 'all',
+      todos: load(), search: '', filter: 'all',
       sort: 'created-desc'
     };
 
-    /* ==========================================================
-       🧩 DOM 參考
-       ========================================================== */
-    const taskTitle = $('#taskTitle');
-    const taskDate = $('#taskDate');
-    const taskNotes = $('#taskNotes');
-    const addBtn = $('#addBtn');
-    const listEl = $('#list');
-    const statsEl = $('#stats');
+    /* ==================== DOM 參照 ==================== */
+    const titleEl = $('#title');
+    const dateEl = $('#date');
+    const progressEl = $('#progress');
+    const notesEl = $('#notes');
+    const addBtn = $('#add');
+    const tbody = $('#tbody');
+    const stats = $('#stats');
     const searchEl = $('#search');
+    const filterEl = $('#filter');
     const sortEl = $('#sort');
-    const filters = $('#filters');
     const clearCompletedBtn = $('#clearCompleted');
+    const resetAllBtn = $('#resetAll');
 
-    /* ==========================================================
-       🛠️ 新增待辦（Enter / Ctrl+Enter）
-       ========================================================== */
-    function addTodo(){
-      const title = taskTitle.value.trim();
-      const date = taskDate.value.trim();
-      const notes = taskNotes.value.trim();
-      if(!title){ taskTitle.focus(); taskTitle.style.boxShadow = 'var(--ring)'; return }
-      state.todos.unshift({ id:uid(), title, date, notes, completed:false, createdAt: Date.now() });
-      saveTodos(state.todos); render();
-      taskTitle.value=''; taskDate.value=''; taskNotes.value='';
-      showToast('已新增 ✅');
-      taskTitle.focus();
+    /* ==================== 事件：新增 ==================== */
+    function add(){
+      const title = titleEl.value.trim();
+      const date = dateEl.value.trim();
+      const progress = Math.min(100, Math.max(0, Number(progressEl.value||0)));
+      const notes = notesEl.value.trim();
+      if(!title){ titleEl.focus(); titleEl.style.boxShadow='var(--ring)'; return; }
+      state.todos.unshift({ id:uid(), title, date, progress, notes, completed: progress>=100, createdAt: Date.now() });
+      save(state.todos); render();
+      titleEl.value=''; dateEl.value=''; progressEl.value='0'; notesEl.value='';
+      toast('已新增 ✅'); titleEl.focus();
     }
+    addBtn.addEventListener('click', add);
+    titleEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ add() }});
+    notesEl.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey) && e.key==='Enter'){ add() }});
 
-    /* ==========================================================
-       ✏️ 切換完成 / 刪除 / 快速編輯
-       - 直覺 UX：
-         1) 勾選框切換完成
-         2) 點擊標題可直接進入「就地編輯」
-       ========================================================== */
-    function toggleCompleted(id, checked){
-      const t = state.todos.find(x=>x.id===id); if(!t) return; t.completed = !!checked; saveTodos(state.todos); render();
-    }
-    function deleteTodo(id){ if(!confirm('確定刪除此待辦？')) return; state.todos = state.todos.filter(x=>x.id!==id); saveTodos(state.todos); render(); showToast('已刪除 🗑️') }
-    function updateTodo(id, fields){ const t = state.todos.find(x=>x.id===id); if(!t) return; Object.assign(t, fields); saveTodos(state.todos); render(); }
+    /* ==================== 查詢 / 篩選 / 排序 ==================== */
+    searchEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ state.search = e.target.value; render(); }});
+    searchEl.addEventListener('input', e=>{ state.search = e.target.value; });
+    filterEl.addEventListener('change', e=>{ state.filter = e.target.value; render(); });
+    sortEl.addEventListener('change', e=>{ state.sort = e.target.value; render(); });
 
-    /* ===== 就地編輯（點標題） ===== */
-    function enterInlineEdit(article){
-      const id = article.dataset.id;
-      const t = state.todos.find(x=>x.id===id); if(!t) return;
-      const titleEl = article.querySelector('.title');
-      const dateEl = article.querySelector('.date');
-      const notesEl = article.querySelector('.notes');
+    clearCompletedBtn.addEventListener('click', ()=>{
+      if(!state.todos.some(t=>t.completed)){ alert('目前沒有已完成項目。'); return; }
+      if(!confirm('清除全部「已完成」項目？')) return;
+      state.todos = state.todos.filter(t=>!t.completed); save(state.todos); render(); toast('已清除已完成 🧹');
+    });
+    resetAllBtn.addEventListener('click', ()=>{
+      if(!confirm('⚠️ 將刪除全部待辦，確定繼續？')) return;
+      state.todos = []; save(state.todos); render();
+    });
 
-      // 建立編輯欄位（保持排版不跳動）
-      article._origHTML = article.innerHTML; // 簡單快照，用於取消
-      article.innerHTML = `
-        <div class="left" style="grid-column:1/-1; gap:12px">
-          <input class="check" type="checkbox" ${t.completed?'checked':''} aria-label="切換完成狀態">
-          <div style="flex:1">
-            <div class="grid">
-              <div class="full">
-                <label>事項標題</label>
-                <input type="text" class="edit-title" value="${escapeHtml(t.title)}" />
-              </div>
-              <div>
-                <label>日期</label>
-                <input type="date" class="edit-date" value="${t.date||''}" />
-              </div>
-              <div class="full">
-                <label>備註</label>
-                <textarea class="edit-notes">${escapeHtml(t.notes||'')}</textarea>
-              </div>
-            </div>
-            <div class="actions" style="margin-top:10px">
-              <button class="btn btn-primary btn-save">💾 儲存</button>
-              <button class="btn btn-ghost btn-cancel">↩️ 取消</button>
-            </div>
-          </div>
-        </div>`;
-
-      // 事件
-      $('.check', article).addEventListener('change', e=> toggleCompleted(id, e.target.checked));
-      $('.btn-save', article).addEventListener('click', ()=>{
-        const title = $('.edit-title', article).value.trim();
-        const date = $('.edit-date', article).value.trim();
-        const notes = $('.edit-notes', article).value.trim();
-        if(!title){ alert('標題不可空白'); return }
-        updateTodo(id, { title, date, notes }); showToast('已儲存 💾');
-      });
-      $('.btn-cancel', article).addEventListener('click', ()=>{ render() });
-      $('.edit-title', article).focus();
-    }
-
-    /* ==========================================================
-       🔍 搜尋 / 篩選 / 排序
-       ========================================================== */
-    function getVisibleTodos(){
-      let arr = [...state.todos];
+    function visibleTodos(){
       const q = state.search.toLowerCase();
+      let arr = [...state.todos];
       if(q){ arr = arr.filter(t => (t.title||'').toLowerCase().includes(q) || (t.notes||'').toLowerCase().includes(q)) }
       if(state.filter==='active') arr = arr.filter(t=>!t.completed);
       if(state.filter==='completed') arr = arr.filter(t=>t.completed);
 
-      const byTitle = (a,b)=> a.title.localeCompare(b.title, 'zh-Hant');
+      const byTitle = (a,b)=> a.title.localeCompare(b.title,'zh-Hant');
       const byDate = (a,b)=> (a.date||'') === (b.date||'') ? 0 : ((a.date||'') < (b.date||'') ? -1 : 1);
       const byCreated = (a,b)=> a.createdAt - b.createdAt;
+      const byProgress = (a,b)=> a.progress - b.progress;
+
       switch(state.sort){
         case 'title-asc': arr.sort(byTitle); break;
-        case 'title-desc': arr.sort((a,b)=> -byTitle(a,b)); break;
+        case 'title-desc': arr.sort((a,b)=>-byTitle(a,b)); break;
         case 'date-asc': arr.sort(byDate); break;
-        case 'date-desc': arr.sort((a,b)=> -byDate(a,b)); break;
+        case 'date-desc': arr.sort((a,b)=>-byDate(a,b)); break;
         case 'created-asc': arr.sort(byCreated); break;
-        case 'created-desc': arr.sort((a,b)=> -byCreated(a,b)); break;
+        case 'created-desc': arr.sort((a,b)=>-byCreated(a,b)); break;
+        case 'progress-asc': arr.sort(byProgress); break;
+        case 'progress-desc': arr.sort((a,b)=>-byProgress(a,b)); break;
       }
       return arr;
     }
 
-    /* ==========================================================
-       🖨️ 渲染：統計 / 清單
-       ========================================================== */
+    /* ==================== 渲染 ==================== */
     function renderStats(){
-      const total = state.todos.length; const completed = state.todos.filter(t=>t.completed).length; const active = total - completed;
-      statsEl.innerHTML = `<span>📦 總數：<strong>${total}</strong></span><span>📝 未完成：<strong>${active}</strong></span><span>✅ 已完成：<strong>${completed}</strong></span>`;
-      $('#count-all').textContent = `(${total})`;
-      $('#count-active').textContent = `(${active})`;
-      $('#count-completed').textContent = `(${completed})`;
+      const total = state.todos.length;
+      const done = state.todos.filter(t=>t.completed).length;
+      const active = total - done;
+      stats.textContent = `📦 總數 ${total}｜📝 未完成 ${active}｜✅ 已完成 ${done}`;
     }
 
-    function renderList(){
-      const items = getVisibleTodos();
-      if(items.length===0){ listEl.innerHTML = `<div class=\"empty\">沒有符合條件的項目。試試不同搜尋或篩選 🔍</div>`; return }
-      listEl.innerHTML = items.map(t=>{
-        const dateCls = 'date tag ' + dateClass(t.date);
-        const dateLabel = t.date ? `<span class="${dateCls}">📅 ${t.date}</span>` : `<span class="tag" style="color:#9ca3af">📅 未設定日期</span>`;
-        const doneLabel = `<span class="tag" style="color:${t.completed?'#047857':'#374151'}">${t.completed?'✅ 已完成':'📝 未完成'}</span>`;
-        return `
-          <article class="item" data-id="${t.id}">
-            <div class="left">
-              <input class="check" type="checkbox" ${t.completed?'checked':''} aria-label="切換完成狀態">
-              <div>
-                <div class="title ${t.completed?'completed':''}" title="點我編輯">${escapeHtml(t.title)}</div>
-                <div class="meta">${dateLabel}${doneLabel}</div>
-                ${(t.notes?`<div class="notes">${escapeHtml(t.notes)}</div>`:'')}
-              </div>
-            </div>
-            <div class="muted" style="display:flex; align-items:center; white-space:nowrap">
-              <small>建立：${new Date(t.createdAt).toLocaleString()}</small>
-            </div>
-            <div class="actions">
-              <button class="btn btn-ghost btn-edit" title="編輯">✏️ 編輯</button>
-              <button class="btn btn-danger btn-delete" title="刪除">🗑️ 刪除</button>
-            </div>
-          </article>`
-      }).join('');
+    function renderTable(){
+      const list = visibleTodos();
+      if(list.length===0){
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:18px">沒有符合條件的項目。試試搜尋/篩選 🔍</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(t=> rowHTML(t)).join('');
+
+      // 綁定每列事件
+      $$('#tbody tr').forEach(tr=>{
+        const id = tr.dataset.id;
+        // 完成切換
+        $('.row-check', tr).addEventListener('change', e=>{
+          const t = state.todos.find(x=>x.id===id); if(!t) return;
+          t.completed = e.target.checked || (t.progress>=100);
+          if(t.completed && t.progress<100) t.progress = 100;
+          save(state.todos); render();
+        });
+        // 標題編輯
+        $('.row-title', tr).addEventListener('change', e=> update(id, { title: e.target.value.trim() }));
+        // 日期編輯
+        $('.row-date', tr).addEventListener('change', e=> update(id, { date: e.target.value.trim() }));
+        // 備註編輯
+        const notes = $('.row-notes', tr);
+        if(notes){ notes.addEventListener('change', e=> update(id, { notes: e.target.value })) }
+        // 進度編輯（數字框 + range）
+        const pnum = $('.row-progress-num', tr);
+        const prng = $('.row-progress-range', tr);
+        const pbar = $('.row-progress-bar', tr);
+        function syncProgress(val){
+          const v = Math.max(0, Math.min(100, Number(val||0)));
+          pnum.value = v; prng.value = v; pbar.style.width = v + '%';
+        }
+        pnum.addEventListener('input', e=> syncProgress(e.target.value));
+        prng.addEventListener('input', e=> syncProgress(e.target.value));
+        pnum.addEventListener('change', e=> commitProgress(id, e.target.value));
+        prng.addEventListener('change', e=> commitProgress(id, e.target.value));
+        // 刪除
+        $('.btn-del', tr).addEventListener('click', ()=>{
+          if(!confirm('確定刪除此項目？')) return;
+          state.todos = state.todos.filter(x=>x.id!==id); save(state.todos); render(); toast('已刪除 🗑️');
+        });
+      });
     }
 
-    function render(){ renderStats(); renderList(); }
-
-    /* ==========================================================
-       🧷 事件綁定（更直覺）
-       - Enter：在「標題」欄按 Enter 直接新增
-       - Ctrl/Cmd+Enter：在「備註」欄快速新增
-       - 點擊標題或「✏️ 編輯」：就地編輯
-       ========================================================== */
-    addBtn.addEventListener('click', addTodo);
-    taskTitle.addEventListener('keydown', e=>{ if(e.key==='Enter'){ addTodo() } });
-    taskNotes.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey) && e.key==='Enter'){ addTodo() } });
-
-    searchEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ state.search = e.target.value; render(); }});
-    searchEl.addEventListener('input', e=>{ state.search = e.target.value; });
-
-    sortEl.addEventListener('change', e=>{ state.sort = e.target.value; render(); });
-
-    filters.addEventListener('click', e=>{
-      const el = e.target.closest('.pill'); if(!el) return; $$('.pill', filters).forEach(p=>p.classList.remove('active'));
-      el.classList.add('active'); state.filter = el.dataset.value; render();
-    });
-
-    clearCompletedBtn.addEventListener('click', ()=>{
-      if(!state.todos.some(t=>t.completed)) { alert('目前沒有已完成項目。'); return }
-      if(!confirm('清除全部「已完成」項目？')) return;
-      state.todos = state.todos.filter(t=>!t.completed); saveTodos(state.todos); render(); showToast('已清除已完成 🧹');
-    });
-
-    listEl.addEventListener('change', e=>{
-      const article = e.target.closest('.item'); if(!article) return;
-      if(e.target.classList.contains('check')) toggleCompleted(article.dataset.id, e.target.checked);
-    });
-
-    listEl.addEventListener('click', e=>{
-      const article = e.target.closest('.item'); if(!article) return;
-      const id = article.dataset.id;
-      if(e.target.closest('.btn-delete')){ deleteTodo(id); return }
-      if(e.target.closest('.btn-edit') || e.target.classList.contains('title')){ enterInlineEdit(article); }
-    });
-
-    // ---- 安全輸出（避免 XSS） ----
-    function escapeHtml(str=''){
-      return str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;')
+    function rowHTML(t){
+      const dateCls = dateClass(t.date);
+      const created = new Date(t.createdAt).toLocaleString();
+      const checked = t.completed ? 'checked' : '';
+      return `
+        <tr data-id="${t.id}">
+          <td><input class="check row-check" type="checkbox" ${checked} title="完成切換"></td>
+          <td>
+            <input class="row-title" type="text" value="${esc(t.title)}" placeholder="事項標題">
+          </td>
+          <td>
+            <input class="row-date" type="date" value="${t.date||''}" title="日期" />
+            ${t.date ? `<div class="muted" style="font-size:12px; margin-top:4px">${dateBadge(dateCls)}</div>`:''}
+          </td>
+          <td class="progress-cell">
+            <div class="bar" title="進度">
+              <span class="row-progress-bar" style="width:${t.progress||0}%"></span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; margin-top:6px">
+              <input class="row-progress-num" type="number" min="0" max="100" step="1" value="${t.progress||0}" style="width:70px">
+              <input class="row-progress-range" type="range" min="0" max="100" step="1" value="${t.progress||0}" style="flex:1">
+              <span class="pnum">${t.progress||0}%</span>
+            </div>
+          </td>
+          <td class="hide-sm">
+            <textarea class="row-notes" placeholder="備註…">${esc(t.notes||'')}</textarea>
+          </td>
+          <td class="hide-sm"><span class="muted" style="white-space:nowrap">${created}</span></td>
+          <td class="actions">
+            <button class="btn btn-danger btn-del">刪除</button>
+          </td>
+        </tr>
+      `;
     }
 
-    // 初始渲染
+    function dateBadge(cls){
+      if(cls==='overdue') return '⏰ 逾期';
+      if(cls==='today')   return '📌 今日';
+      if(cls==='future')  return '📅 未來';
+      return '';
+    }
+
+    function commitProgress(id, val){
+      const v = Math.max(0, Math.min(100, Number(val||0)));
+      const t = state.todos.find(x=>x.id===id); if(!t) return;
+      t.progress = v;
+      t.completed = v >= 100 ? true : t.completed && v===100;
+      save(state.todos); render();
+    }
+
+    function update(id, fields){
+      const t = state.todos.find(x=>x.id===id); if(!t) return;
+      Object.assign(t, fields);
+      save(state.todos); render();
+    }
+
+    function render(){ renderStats(); renderTable(); }
+
+    /* ==================== 小提示 ==================== */
+    function toast(msg){
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(toast._timer); toast._timer = setTimeout(()=> t.classList.remove('show'), 1400);
+    }
+
+    /* ==================== 啟動 ==================== */
+    initBackground();
     render();
   </script>
 </body>
